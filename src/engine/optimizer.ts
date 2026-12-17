@@ -155,7 +155,11 @@ export function findOptimalGeneratorAllocation(input: SimulationInput): Optimiza
 
   let causalSummary: string;
   if (best.deployedShelterIds.length === 0 || best.improvementOverBaseline <= 0) {
-    causalSummary = `All ${best.totalDemand} shelter requests at +${evaluatedHour}H are already covered by active warming centers without deploying additional generators.`;
+    if (best.totalUnmet === 0) {
+      causalSummary = `All ${best.totalDemand} shelter requests at +${evaluatedHour}H are already covered by active warming centers without deploying additional generators.`;
+    } else {
+      causalSummary = `Road closures prevent any standby generator from adding reachable shelter capacity, leaving ${best.totalUnmet}/${best.totalDemand} requests unmet at +${evaluatedHour}H. Reopen a blocked corridor to restore access.`;
+    }
   } else {
     const bestNames = best.deployedShelterNames.join(' + ');
     const largerAlternative = alternatives.find(

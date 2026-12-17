@@ -40,4 +40,10 @@ describe('EmberGrid state transitions', () => {
     expect(playground.playground.hasEvaluated).toBe(false);
     expect(playground.playground.hasRevealedOptimal).toBe(false);
   });
+
+  it('allows warming outdoor temperature above the 16C comfort threshold', () => {
+    const initial = createInitialState('last-generator');
+    const warm = emberGridReducer(initial, { type: 'SET_TEMPERATURE', value: 20 });
+    expect(warm.temperatureC).toBe(20);
+  });
 });

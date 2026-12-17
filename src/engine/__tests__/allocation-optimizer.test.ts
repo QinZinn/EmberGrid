@@ -92,4 +92,16 @@ describe('Min-Cost Max-Flow, simulation timeline, and generator optimizer', () =
     expect(optAtZero.evaluatedHour).toBeGreaterThan(0);
     expect(optAtZero.best.deployedShelterIds).toEqual(['north-library']);
   });
+
+  it('does not claim requests are covered when total road isolation blocks every standby shelter', () => {
+    const baseInput = createSimulationInputFromScenario(getScenarioById('last-generator'));
+    const optIsolated = findOptimalGeneratorAllocation({
+      ...baseInput,
+      closedRoadIds: SYRACUSE_ROADS.map((r) => r.id),
+      selectedHour: 12,
+    });
+    expect(optIsolated.best.totalUnmet).toBeGreaterThan(0);
+    expect(optIsolated.causalSummary.toLowerCase()).not.toContain('already covered');
+    expect(optIsolated.causalSummary.toLowerCase()).toContain('road closures');
+  });
 });

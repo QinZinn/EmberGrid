@@ -51,7 +51,7 @@ export async function GET(request: Request): Promise<Response> {
   }
 
   try {
-    const meteoUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,wind_speed_10m,snowfall&hourly=temperature_2m,snowfall&forecast_days=2&timezone=auto`;
+    const meteoUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,wind_speed_10m,snowfall&hourly=temperature_2m,snowfall&forecast_hours=25&timezone=auto`;
     const nwsUrl = `https://api.weather.gov/alerts/active?point=${lat.toFixed(4)},${lon.toFixed(4)}`;
 
     const [meteoRes, nwsRes] = await Promise.allSettled([
@@ -79,18 +79,18 @@ export async function GET(request: Request): Promise<Response> {
       throw new Error('Incomplete Open-Meteo weather payload.');
     }
 
-    const hourlyTemps = (meteoJson.hourly?.temperature_2m ?? []).slice(0, 25);
-    const hourlyTempCurve =
-      hourlyTemps.length >= 25
-        ? hourlyTemps.map((t) => Math.round(t * 10) / 10)
-        : Array.from({ length: 25 }, (_, i) =>
-            Math.round((hourlyTemps[i] ?? currentTemp) * 10) / 10,
-          );
+    const rawHourlyTemps = (meteoJson.hourly?.temperature_2m ?? []).slice(0, 25);
+    const hourlyTempCurve = Array.from({ length: 25 }, (_, i) => {
+      if (i === 0) return Math.round(currentTemp * 10) / 10;
+      const val = rawHourlyTemps[i];
+      const safeTemp = typeof val === 'number' && Number.isFinite(val) ? val : currentTemp;
+      return Math.round(safeTemp * 10) / 10;
+    });
 
     // Sum next 24h projected snowfall (cm) alongside current snowfall rate
     const upcomingSnowCm = (meteoJson.hourly?.snowfall ?? [])
       .slice(0, 24)
-      .reduce((sum, val) => sum + (Number.isFinite(val) ? val : 0), 0);
+      .reduce((sum, val) => sum + (typeof val === 'number' && Number.isFinite(val) ? val : 0), 0);
     const snowfallCm = Math.round(Math.max(currentSnow, upcomingSnowCm) * 10) / 10;
 
     let alerts: WeatherAlert[] = [];

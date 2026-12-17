@@ -86,7 +86,7 @@ export function ScenarioControlPanel() {
         </section>
         <fieldset className="space-y-1.5" disabled={liveWeatherStatus === 'loading'}>
           <legend className="sr-only">Weather conditions</legend>
-          <Slider icon={Thermometer} label="Outdoor Temperature" min={-30} max={10}
+          <Slider icon={Thermometer} label="Outdoor Temperature" min={-30} max={20}
             value={snapshot.outdoorTempC} display={formatTempC(snapshot.outdoorTempC)} onChange={grid.setTemperatureC} />
           <Slider icon={Snowflake} label="Snowfall" max={50} value={state.snowfallCm}
             display={state.snowfallCm + ' cm'} onChange={grid.setSnowfallCm} />

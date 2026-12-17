@@ -94,7 +94,11 @@ async function callGemini(apiKey: string, question: string, contextJson: string)
           parts: [{ text: `Simulation data:\n${contextJson}\n\nCoordinator question: ${question}` }],
         },
       ],
-      generationConfig: { temperature: 0.2, maxOutputTokens: 320 },
+      generationConfig: {
+        temperature: 0.2,
+        maxOutputTokens: 320,
+        thinkingConfig: { thinkingBudget: 0 },
+      },
     }),
   });
   if (!res.ok) return null;

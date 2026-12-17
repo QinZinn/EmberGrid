@@ -195,7 +195,7 @@ export function emberGridReducer(state: EmberGridState, action: EmberGridAction)
       return {
         ...state,
         weatherMode: 'scenario',
-        temperatureC: clamp(action.value, -35, 15),
+        temperatureC: clamp(action.value, -35, 25),
         hourlyTempCurve: undefined,
       };
 
@@ -491,7 +491,8 @@ export function EmberGridProvider({ children }: { children: React.ReactNode }) {
 
   const scenario = useMemo(() => getScenarioById(state.scenarioId), [state.scenarioId]);
 
-  const simulationInput = useMemo<SimulationInput>(
+  // Core simulation parameters independent of UI-only state, selectedHour, and generator placements
+  const baselineInput = useMemo<SimulationInput>(
     () => ({
       scenarioId: state.scenarioId,
       temperatureC: state.temperatureC,
@@ -502,22 +503,45 @@ export function EmberGridProvider({ children }: { children: React.ReactNode }) {
       neighborhoodOutages: state.neighborhoodOutages,
       closedRoadIds: state.closedRoadIds,
       availableGenerators: state.availableGenerators,
-      deployedGeneratorShelterIds: state.deployedGeneratorShelterIds,
-      selectedHour: state.selectedHour,
+      deployedGeneratorShelterIds: [],
+      selectedHour: 12,
       shelterStatusOverrides: state.shelterStatusOverrides,
       offlineShelterOverrides: state.offlineShelterOverrides,
     }),
-    [state],
+    [
+      state.scenarioId,
+      state.temperatureC,
+      state.windKmh,
+      state.snowfallCm,
+      state.hourlyTempCurve,
+      state.outageMultiplier,
+      state.neighborhoodOutages,
+      state.closedRoadIds,
+      state.availableGenerators,
+      state.shelterStatusOverrides,
+      state.offlineShelterOverrides,
+    ],
+  );
+
+  const activeDeploymentInput = useMemo<SimulationInput>(
+    () => ({
+      ...baselineInput,
+      deployedGeneratorShelterIds: state.deployedGeneratorShelterIds,
+    }),
+    [baselineInput, state.deployedGeneratorShelterIds],
+  );
+
+  const simulationInput = useMemo<SimulationInput>(
+    () => ({
+      ...activeDeploymentInput,
+      selectedHour: state.selectedHour,
+    }),
+    [activeDeploymentInput, state.selectedHour],
   );
 
   const snapshot = useMemo(
-    () => simulateHour(simulationInput, state.selectedHour),
-    [simulationInput, state.selectedHour],
-  );
-
-  const baselineInput = useMemo<SimulationInput>(
-    () => ({ ...simulationInput, deployedGeneratorShelterIds: [] }),
-    [simulationInput],
+    () => simulateHour(activeDeploymentInput, state.selectedHour),
+    [activeDeploymentInput, state.selectedHour],
   );
 
   const baselineSnapshot = useMemo(
@@ -529,25 +553,29 @@ export function EmberGridProvider({ children }: { children: React.ReactNode }) {
     () =>
       simulateHour(
         {
-          ...simulationInput,
+          ...baselineInput,
           deployedGeneratorShelterIds: state.lastManualGeneratorShelterIds,
         },
         state.selectedHour,
       ),
-    [simulationInput, state.lastManualGeneratorShelterIds, state.selectedHour],
+    [baselineInput, state.lastManualGeneratorShelterIds, state.selectedHour],
   );
 
   const optimization = useMemo(
-    () => findOptimalGeneratorAllocation(simulationInput),
-    [simulationInput],
+    () =>
+      findOptimalGeneratorAllocation({
+        ...baselineInput,
+        selectedHour: state.selectedHour,
+      }),
+    [baselineInput, state.selectedHour],
   );
 
   const optimalInput = useMemo<SimulationInput>(
     () => ({
-      ...simulationInput,
+      ...baselineInput,
       deployedGeneratorShelterIds: optimization.best.deployedShelterIds,
     }),
-    [simulationInput, optimization.best.deployedShelterIds],
+    [baselineInput, optimization.best.deployedShelterIds],
   );
 
   const optimalSnapshot = useMemo(
@@ -555,7 +583,7 @@ export function EmberGridProvider({ children }: { children: React.ReactNode }) {
     [optimalInput, state.selectedHour],
   );
 
-  const timeline = useMemo(() => simulateTimeline(simulationInput), [simulationInput]);
+  const timeline = useMemo(() => simulateTimeline(activeDeploymentInput), [activeDeploymentInput]);
   const baselineTimeline = useMemo(() => simulateTimeline(baselineInput), [baselineInput]);
   const optimalTimeline = useMemo(() => simulateTimeline(optimalInput), [optimalInput]);
 

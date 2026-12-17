@@ -33,7 +33,9 @@ export function generateDeterministicAdvice(params: {
     `${snapshot.totalAccommodated}/${snapshot.totalDemand} requests covered (${snapshot.coveragePercent}%), ${snapshot.totalUnmet} unmet at +${snapshot.hour}H`,
     optimization.best.deployedShelterIds.length > 0
       ? `Recommended: ${bestNames} (+${optimization.best.addedCapacity} seats -> ${optimization.best.totalUnmet} unmet at +${optimization.evaluatedHour}H)`
-      : `No extra generator deployment needed at +${optimization.evaluatedHour}H`,
+      : optimization.best.totalUnmet > 0
+        ? `Road closures block all standby generators (${optimization.best.totalUnmet} unmet at +${optimization.evaluatedHour}H)`
+        : `No extra generator deployment needed at +${optimization.evaluatedHour}H`,
     `${snapshot.closedRoadIds.length} road closures active; safe travel radius ${snapshot.maxSafeTravelMinutes} min`,
   ];
 
